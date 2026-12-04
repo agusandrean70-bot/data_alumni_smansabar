@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pendataan Alumni SMAN 1 Banjar</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS CDN (Export Excel) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- html2pdf CDN (Export PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    /* Hilangkan outline hitam bawaan browser setelah klik; tetap tampil untuk keyboard */
+    button:focus:not(:focus-visible) { outline: none; }
+    button:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; }
+    html, body { overflow-x: hidden; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Sticky Top Navbar -->
+  <header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+    <div class="px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Hamburger Button untuk Mobile -->
+        <button onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-slate-900 focus:outline-none p-2 rounded-lg hover:bg-slate-100">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-slate-800 leading-tight">ALUMNI SMAN 1 BANJAR</h1>
+            <p class="text-xs text-slate-500">Sistem Informasi & Pendataan Alumni</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <button onclick="openSpreadsheet()" class="hidden sm:flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors">
+          <i class="fa-solid fa-table"></i> Database Spreadsheet
+        </button>
+        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          Aplikasi Data Alumni SMANSABAR Official
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container Utama dengan Sidebar Adaptif -->
+  <div class="flex flex-1 relative min-w-0">
+    
+    <!-- Backdrop Overlay untuk Mobile Sidebar -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden transition-opacity"></div>
+
+    <!-- Responsive Adaptive Sidebar -->
+    <aside id="sidebar" class="fixed top-16 bottom-0 left-0 w-64 bg-white border-r border-slate-200 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col justify-between overflow-y-auto">
+      <div class="p-4 space-y-1">
+        <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Menu Utama</p>
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-blue-600 bg-blue-50 transition-colors">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard & Statistik
+        </button>
+        <button onclick="switchTab('form')" id="nav-form" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+          <i class="fa-solid fa-user-plus w-5 text-center"></i> Form Input Data
+        </button>
+        <button onclick="switchTab('tabel')" id="nav-tabel" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+          <i class="fa-solid fa-table-list w-5 text-center"></i> Directory Alumni
+        </button>
+        <button onclick="switchTab('export')" id="nav-export" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+          <i class="fa-solid fa-file-export w-5 text-center"></i> Laporan & Export
+        </button>
+        
+        <div class="pt-2">
+          <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Akses Cepat</p>
+          <button onclick="openSpreadsheet()" class="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors border border-emerald-100">
+            <i class="fa-solid fa-table w-5 text-center text-emerald-600"></i> Buka Google Sheets
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-4 border-t border-slate-100">
+        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-600">
+          <p class="font-bold text-slate-800 mb-0.5">Aplikasi Pendataan Alumni</p>
+          <p class="text-slate-500">Pengembang: <span class="font-semibold text-slate-700">Ketut Nanda Ariyuda, S.Pd</span></p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 min-w-0 lg:ml-64 p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+      <!-- TAB 1: DASHBOARD & STATISTIK -->
+      <section id="tab-dashboard" class="tab-content space-y-6">
+        <!-- Banner Welcome -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+          <div class="relative z-10">
+            <h2 class="text-2xl font-bold mb-2">Selamat Datang di Portal Alumni SMAN 1 Banjar!</h2>
+            <p class="text-blue-100 text-sm max-w-2xl">Platform integrasi data alumni untuk mempererat silaturahmi, memetakan jejak karir, dan memberikan kontribusi nyata bagi almamater.</p>
+          </div>
+          <i class="fa-solid fa-school absolute right-4 -bottom-6 text-white/10 text-9xl pointer-events-none"></i>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Total Alumni Terdata</p>
+              <h3 id="statTotal" class="text-2xl font-bold text-slate-800">0</h3>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl font-bold">
+              <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Melanjutkan Perkuliahan</p>
+              <h3 id="statKuliah" class="text-2xl font-bold text-slate-800">0</h3>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl font-bold">
+              <i class="fa-solid fa-briefcase"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Bekerja / Karir</p>
+              <h3 id="statKerja" class="text-2xl font-bold text-slate-800">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-chart-column text-blue-500"></i> Sebaran Alumni per Angkatan
+            </h3>
+            <div class="relative h-64">
+              <canvas id="chartAngkatan"></canvas>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie text-emerald-500"></i> Distribusi Status Pasca Lulus
+            </h3>
+            <div class="relative h-64">
+              <canvas id="chartStatus"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: FORM INPUT ALUMNI -->
+      <section id="tab-form" class="tab-content hidden max-w-2xl mx-auto">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-100 pb-4">
+            <h2 class="text-lg font-bold text-slate-800">Formulir Pendataan Alumni</h2>
+            <p class="text-xs text-slate-500">Lengkapi data almamater Anda secara akurat untuk memperbarui basis data alumni.</p>
+          </div>
+
+          <form id="alumniForm" class="space-y-4" onsubmit="handleFormReview(event)" onreset="setTimeout(toggleFormFields, 0)">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa *</label>
+              <input type="text" id="namaSiswa" required placeholder="Contoh: I Gede Agus Setiawan" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Tamat (Angkatan) *</label>
+                <input type="number" id="tahunTamat" required min="1950" max="2100" placeholder="Contoh: 2024" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Status Kegiatan Utama *</label>
+                <select id="statusKerja" required onchange="toggleFormFields()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="">-- Pilih Status --</option>
+                  <option value="Kuliah">Kuliah</option>
+                  <option value="Bekerja">Bekerja</option>
+                  <option value="Kuliah & Bekerja">Kuliah & Bekerja</option>
+                  <option value="Mencari Kerja / Wirausaha">Mencari Kerja / Wirausaha</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Kondisional Kampus -->
+            <div id="fieldKuliah" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Perguruan Tinggi / Kampus</label>
+                <input type="text" id="perguruanTinggi" placeholder="Contoh: Universitas Udayana" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Program Studi / Jurusan</label>
+                  <input type="text" id="jurusan" placeholder="Contoh: Informatika" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jenjang Pendidikan</label>
+                  <select id="jenjangPendidikan" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="-">- Pilih Jenjang -</option>
+                    <option value="D3">D3</option>
+                    <option value="D4">D4</option>
+                    <option value="S1">S1</option>
+                    <option value="S2">S2</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kondisional Instansi Bekerja -->
+            <div id="fieldKerja">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Instansi / Perusahaan Tempat Bekerja</label>
+              <input type="text" id="instansiBekerja" placeholder="Contoh: PT Telkom Indonesia Tbk" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3">
+              <button type="reset" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Reset</button>
+              <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Tinjau & Kirim Data
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: TABEL DATA ALUMNI -->
+      <section id="tab-tabel" class="tab-content hidden space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Directory Data Alumni</h2>
+              <p class="text-xs text-slate-500">Pencarian cepat dan penyaringan data alumni SMAN 1 Banjar.</p>
+            </div>
+            
+            <!-- Controls Filter & Search -->
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              <input type="number" id="tableFilterTahun" onchange="fetchTableData(1)" placeholder="Filter Tahun..." class="w-32 px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <div class="relative flex-1 md:w-64">
+                <input type="text" id="tableSearch" oninput="handleSearchKeyup()" placeholder="Cari nama, PT, jurusan..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Responsive Table -->
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full min-w-[860px] text-xs text-left text-slate-700">
+              <thead class="bg-slate-100 text-slate-600 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">ID Alumni</th>
+                  <th class="px-4 py-3">Nama Siswa</th>
+                  <th class="px-4 py-3">Tahun</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Perguruan Tinggi</th>
+                  <th class="px-4 py-3">Jurusan / Jenjang</th>
+                  <th class="px-4 py-3">Instansi Bekerja</th>
+                </tr>
+              </thead>
+              <tbody id="alumniTableBody" class="divide-y divide-slate-100">
+                <!-- Data di-render via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t border-slate-100 mt-4">
+            <span id="paginationInfo" class="text-xs text-slate-500">Menampilkan 0 dari 0 alumni</span>
+            <div class="flex flex-wrap items-center justify-center gap-1 max-w-full" id="paginationControls">
+              <!-- Controls di-render via JavaScript -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REPORT & EXPORT -->
+      <section id="tab-export" class="tab-content hidden max-w-xl mx-auto space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Export Laporan Alumni</h2>
+            <p class="text-xs text-slate-500">Unduh berkas data alumni dalam format spreadsheet Excel (.xlsx) atau Dokumen PDF Resmi.</p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Filter Angkatan / Tahun Tamat (Kosongkan jika semua)</label>
+              <input type="number" id="exportTahunFilter" placeholder="Contoh: 2024 (atau kosongkan untuk semua)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <button onclick="downloadExcel()" class="flex items-center justify-center gap-2 p-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-colors shadow-sm">
+                <i class="fa-solid fa-file-excel text-base"></i> Export Excel (.xlsx)
+              </button>
+              <button onclick="downloadPDF()" class="flex items-center justify-center gap-2 p-3 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-lg transition-colors shadow-sm">
+                <i class="fa-solid fa-file-pdf text-base"></i> Export PDF Laporan
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL KONFIRMASI REVIEW DATA -->
+  <div id="reviewModal" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-circle-check text-blue-600"></i> Konfirmasi Data Alumni
+        </h3>
+        <button onclick="closeReviewModal()" class="text-slate-400 hover:text-slate-600 text-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <p class="text-xs text-slate-600">Mohon periksa kembali kebenaran data Anda sebelum disimpan ke database sistem.</p>
+
+      <div class="space-y-2 text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200" id="reviewContent">
+        <!-- Content inject via JS -->
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button onclick="closeReviewModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Perbaiki Data</button>
+        <button onclick="submitAlumniData()" id="btnConfirmSubmit" class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-check"></i> Ya, Kirim Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI KUSTOM -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-xs font-medium text-white bg-slate-800">
+    <i id="toastIcon" class="fa-solid fa-circle-info"></i>
+    <span id="toastMessage">Pesan Notifikasi</span>
+  </div>
+
+
+  <!-- Vercel bridge: kompatibilitas google.script.run melalui API server -->
+  <script>
+    (function () {
+      function makeRunner(onSuccess, onFailure) {
+        return new Proxy({}, {
+          get: function (_, prop) {
+            if (prop === 'withSuccessHandler') {
+              return function (fn) { return makeRunner(fn, onFailure); };
+            }
+            if (prop === 'withFailureHandler') {
+              return function (fn) { return makeRunner(onSuccess, fn); };
+            }
+            if (prop === 'then' || prop === 'catch' || prop === 'finally') return undefined;
+            return function () {
+              var args = Array.prototype.slice.call(arguments);
+              fetch('/api/alumni', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: String(prop), args: args })
+              })
+              .then(function (response) {
+                return response.json().then(function (payload) {
+                  if (!response.ok || !payload.success) {
+                    throw new Error(payload.error || payload.message || ('HTTP ' + response.status));
+                  }
+                  return payload.data;
+                });
+              })
+              .then(function (data) {
+                if (typeof onSuccess === 'function') onSuccess(data);
+              })
+              .catch(function (error) {
+                if (typeof onFailure === 'function') onFailure(error);
+                else console.error('Alumni API error:', error);
+              });
+            };
+          }
+        });
+      }
+      window.google = window.google || {};
+      window.google.script = window.google.script || {};
+      window.google.script.run = makeRunner(null, null);
+    })();
+  </script>
+
+  <!-- JAVASCRIPT LOGIC FRONTEND -->
+  <script>
+    // State Aplikasi
+    var isGoogleEnvironment = typeof google !== 'undefined' && google.script && google.script.run;
+    var currentPage = 1;
+    var limitPerPage = 10;
+    var searchTimeout = null;
+    var chartAngkatanInstance = null;
+    var chartStatusInstance = null;
+    var pendingFormData = null;
+    var fetchSeq = 0;
+    var toastTimer = null;
+
+    // Escape HTML agar input pengguna tidak bisa menyisipkan script (XSS)
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    // Data Dummy Pengaman Canvas Preview
+    var sampleLocalData = [
+      ['ALMN-0001', '25/10/2026 08:30:00', 'I Putu Gede Arta', '2022', 'Universitas Udayana', 'Teknik Informatika', 'S1', 'Kuliah', '-'],
+      ['ALMN-0002', '25/10/2026 09:15:20', 'Ni Kadek Ayu Lestari', '2021', 'Universitas Gadjah Mada', 'Kedokteran', 'S1', 'Kuliah', '-'],
+      ['ALMN-0003', '25/10/2026 10:00:11', 'Wayang Budi Santosa', '2020', 'ITS', 'Sistem Informasi', 'S1', 'Bekerja', 'PT Telkom Indonesia'],
+      ['ALMN-0004', '25/10/2026 11:20:45', 'Made Agus Prasetya', '2022', 'Institut Teknologi Bandung', 'Teknik Sipil', 'S1', 'Kuliah & Bekerja', 'Freelance Tech'],
+      ['ALMN-0005', '26/10/2026 14:10:00', 'Ketut Sari Dewi', '2019', 'Universitas Pendidikan Ganesha', 'Pendidikan Bahasa Inggris', 'S1', 'Bekerja', 'SMA Negeri 1 Banjar']
+    ];
+
+    // Inisialisasi Aplikasi Saat DOM Loaded
+    document.addEventListener('DOMContentLoaded', function() {
+      toggleFormFields();
+      initDashboard();
+      fetchTableData(1);
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeReviewModal();
+      });
+    });
+
+    // Navigasi Tab
+    function switchTab(tabName) {
+      var contents = document.querySelectorAll('.tab-content');
+      contents.forEach(function(el) { el.classList.add('hidden'); });
+
+      var target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      var navLinks = document.querySelectorAll('.nav-link');
+      navLinks.forEach(function(btn) {
+        btn.classList.remove('text-blue-600', 'bg-blue-50');
+        btn.classList.add('text-slate-600');
+      });
+
+      var activeNav = document.getElementById('nav-' + tabName);
+      if (activeNav) {
+        activeNav.classList.remove('text-slate-600');
+        activeNav.classList.add('text-blue-600', 'bg-blue-50');
+      }
+
+      // Tutup sidebar di mobile setelah klik menu
+      if (window.innerWidth < 1024) {
+        toggleSidebar(false);
+      }
+    }
+
+    // Toggle Mobile Sidebar
+    function toggleSidebar(forceState) {
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebarBackdrop');
+      
+      var isClosed = sidebar.classList.contains('-translate-x-full');
+      var shouldOpen = forceState !== undefined ? forceState : isClosed;
+
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // Dynamic Form Handler
+    function toggleFormFields() {
+      var status = document.getElementById('statusKerja').value;
+      var fieldKuliah = document.getElementById('fieldKuliah');
+      var fieldKerja = document.getElementById('fieldKerja');
+
+      if (status === 'Kuliah') {
+        fieldKuliah.classList.remove('hidden');
+        fieldKerja.classList.add('hidden');
+      } else if (status === 'Bekerja') {
+        fieldKuliah.classList.add('hidden');
+        fieldKerja.classList.remove('hidden');
+      } else if (status === 'Kuliah & Bekerja') {
+        fieldKuliah.classList.remove('hidden');
+        fieldKerja.classList.remove('hidden');
+      } else {
+        fieldKuliah.classList.add('hidden');
+        fieldKerja.classList.add('hidden');
+      }
+    }
+
+    // Dashboard & Analytics Initializer
+    function initDashboard() {
+      if (isGoogleEnvironment) {
+        google.script.run
+          .withSuccessHandler(renderDashboard)
+          .withFailureHandler(function(err) {
+            showToast('Gagal memuat statistik: ' + err.message, 'error');
+          })
+          .getDashboardStats();
+      } else {
+        // Mocking Data untuk Canvas Preview Safe Mode
+        renderDashboard({
+          total: 5,
+          byYear: { '2019': 1, '2020': 1, '2021': 1, '2022': 2 },
+          byStatus: { 'Kuliah': 2, 'Bekerja': 2, 'Kuliah & Bekerja': 1 }
+        });
+      }
+    }
+
+    function renderDashboard(stats) {
+      stats = stats || {};
+      stats.byStatus = stats.byStatus || {};
+      stats.byYear = stats.byYear || {};
+      document.getElementById('statTotal').innerText = stats.total || 0;
+      
+      var totalKuliah = (stats.byStatus['Kuliah'] || 0) + (stats.byStatus['Kuliah & Bekerja'] || 0);
+      var totalKerja = (stats.byStatus['Bekerja'] || 0) + (stats.byStatus['Kuliah & Bekerja'] || 0);
+      
+      document.getElementById('statKuliah').innerText = totalKuliah;
+      document.getElementById('statKerja').innerText = totalKerja;
+
+      renderCharts(stats.byYear || {}, stats.byStatus || {});
+    }
+
+    function renderCharts(byYear, byStatus) {
+      // Chart 1: Angkatan
+      var ctxAngkatan = document.getElementById('chartAngkatan').getContext('2d');
+      if (chartAngkatanInstance) chartAngkatanInstance.destroy();
+      
+      var labelsYear = Object.keys(byYear).sort();
+      var dataYear = labelsYear.map(function(k) { return byYear[k]; });
+
+      chartAngkatanInstance = new Chart(ctxAngkatan, {
+        type: 'bar',
+        data: {
+          labels: labelsYear.length ? labelsYear : ['Belum ada data'],
+          datasets: [{
+            label: 'Jumlah Alumni',
+            data: dataYear.length ? dataYear : [0],
+            backgroundColor: '#3B82F6',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // Chart 2: Status
+      var ctxStatus = document.getElementById('chartStatus').getContext('2d');
+      if (chartStatusInstance) chartStatusInstance.destroy();
+
+      var labelsStatus = Object.keys(byStatus);
+      var dataStatus = labelsStatus.map(function(k) { return byStatus[k]; });
+
+      chartStatusInstance = new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+          labels: labelsStatus.length ? labelsStatus : ['Kosong'],
+          datasets: [{
+            data: dataStatus.length ? dataStatus : [1],
+            backgroundColor: ['#10B981', '#6366F1', '#F59E0B', '#64748B']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    // Modal Confirmation & Review Form
+    function handleFormReview(e) {
+      e.preventDefault();
+
+      var status = document.getElementById('statusKerja').value;
+      pendingFormData = {
+        namaSiswa: document.getElementById('namaSiswa').value.trim(),
+        tahunTamat: document.getElementById('tahunTamat').value.trim(),
+        statusKerja: status,
+        perguruanTinggi: (status === 'Kuliah' || status === 'Kuliah & Bekerja') ? (document.getElementById('perguruanTinggi').value.trim() || '-') : '-',
+        jurusan: (status === 'Kuliah' || status === 'Kuliah & Bekerja') ? (document.getElementById('jurusan').value.trim() || '-') : '-',
+        jenjangPendidikan: (status === 'Kuliah' || status === 'Kuliah & Bekerja') ? document.getElementById('jenjangPendidikan').value : '-',
+        instansiBekerja: (status === 'Bekerja' || status === 'Kuliah & Bekerja') ? (document.getElementById('instansiBekerja').value.trim() || '-') : '-'
+      };
+
+      var p = pendingFormData;
+      var html = '<div class="grid grid-cols-2 gap-y-1.5 gap-x-2">' +
+        '<span class="text-slate-500">Nama Siswa:</span><span class="font-semibold text-slate-800 break-words">' + esc(p.namaSiswa) + '</span>' +
+        '<span class="text-slate-500">Tahun Tamat:</span><span class="font-semibold text-slate-800">' + esc(p.tahunTamat) + '</span>' +
+        '<span class="text-slate-500">Status Utama:</span><span class="font-semibold text-slate-800">' + esc(p.statusKerja) + '</span>' +
+        '<span class="text-slate-500">Kampus/PT:</span><span class="font-semibold text-slate-800 break-words">' + esc(p.perguruanTinggi || '-') + '</span>' +
+        '<span class="text-slate-500">Jurusan/Jenjang:</span><span class="font-semibold text-slate-800 break-words">' + esc(p.jurusan || '-') + ' (' + esc(p.jenjangPendidikan || '-') + ')</span>' +
+        '<span class="text-slate-500">Instansi Kerja:</span><span class="font-semibold text-slate-800 break-words">' + esc(p.instansiBekerja || '-') + '</span>' +
+        '</div>';
+
+      document.getElementById('reviewContent').innerHTML = html;
+      document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('reviewModal').classList.add('hidden');
+    }
+
+    // Submit Data dengan Optimistic UI Sync
+    function submitAlumniData() {
+      if (!pendingFormData) return;
+
+      var btn = document.getElementById('btnConfirmSubmit');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+      if (isGoogleEnvironment) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Ya, Kirim Data';
+            closeReviewModal();
+
+            if (res.success) {
+              showToast(res.message, 'success');
+              document.getElementById('alumniForm').reset();
+              toggleFormFields();
+              
+              // Optimistic UI Update & Refresh
+              initDashboard();
+              fetchTableData(1);
+              switchTab('tabel');
+            } else {
+              showToast(res.message, 'error');
+            }
+          })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Ya, Kirim Data';
+            showToast('Gagal terhubung ke server: ' + err.message, 'error');
+          })
+          .saveAlumni(pendingFormData);
+      } else {
+        // Safe Fallback Preview di Canvas
+        setTimeout(function() {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Ya, Kirim Data';
+          closeReviewModal();
+          showToast('Data simulasi berhasil disimpan!', 'success');
+          
+          sampleLocalData.unshift([
+            'ALMN-' + ('0000' + (sampleLocalData.length + 1)).slice(-4), 'Baru Saja', pendingFormData.namaSiswa, pendingFormData.tahunTamat,
+            pendingFormData.perguruanTinggi, pendingFormData.jurusan, pendingFormData.jenjangPendidikan,
+            pendingFormData.statusKerja, pendingFormData.instansiBekerja
+          ]);
+          
+          document.getElementById('alumniForm').reset();
+          toggleFormFields();
+          fetchTableData(1);
+          switchTab('tabel');
+        }, 600);
+      }
+    }
+
+    // Fetch Table & Server-Side Pagination
+    function handleSearchKeyup() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(function() {
+        fetchTableData(1);
+      }, 400);
+    }
+
+    function fetchTableData(page) {
+      currentPage = page || 1;
+      var searchVal = document.getElementById('tableSearch').value;
+      var filterTahunVal = document.getElementById('tableFilterTahun').value;
+
+      var params = {
+        page: currentPage,
+        limit: limitPerPage,
+        search: searchVal,
+        filterTahun: filterTahunVal
+      };
+
+      var seq = ++fetchSeq;
+      if (isGoogleEnvironment) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (seq !== fetchSeq) return; // abaikan respons lama
+            renderTable(res);
+          })
+          .withFailureHandler(function(err) {
+            showToast('Gagal memuat tabel: ' + err.message, 'error');
+          })
+          .getAlumniPaginated(params);
+      } else {
+        // Local Filter Simulation
+        var searchLower = searchVal.toLowerCase();
+        var filtered = sampleLocalData.filter(function(row) {
+          var matchS = searchVal === '' || 
+            row[2].toLowerCase().indexOf(searchLower) > -1 ||
+            row[4].toLowerCase().indexOf(searchLower) > -1 ||
+            row[5].toLowerCase().indexOf(searchLower) > -1;
+          var matchT = filterTahunVal === '' || String(row[3]).trim() === String(filterTahunVal).trim();
+          return matchS && matchT;
+        });
+
+        renderTable({
+          data: filtered,
+          totalPages: Math.ceil(filtered.length / limitPerPage) || 1,
+          totalRecords: filtered.length,
+          currentPage: currentPage
+        });
+      }
+    }
+
+    function renderTable(res) {
+      var tbody = document.getElementById('alumniTableBody');
+      tbody.innerHTML = '';
+
+      if (!res.data || res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada data alumni ditemukan.</td></tr>';
+        document.getElementById('paginationInfo').innerText = 'Menampilkan 0 dari 0 alumni';
+        document.getElementById('paginationControls').innerHTML = '';
+        return;
+      }
+
+      res.data.forEach(function(row) {
+        var tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition-colors border-b border-slate-100';
+
+        var badgeClass = 'bg-slate-100 text-slate-700';
+        if (row[7] === 'Kuliah') badgeClass = 'bg-blue-50 text-blue-700 font-medium border border-blue-200';
+        if (row[7] === 'Bekerja') badgeClass = 'bg-indigo-50 text-indigo-700 font-medium border border-indigo-200';
+        if (row[7] === 'Kuliah & Bekerja') badgeClass = 'bg-emerald-50 text-emerald-700 font-medium border border-emerald-200';
+
+        tr.innerHTML = '<td class="px-4 py-3 font-mono font-semibold text-slate-500 whitespace-nowrap">' + esc(row[0] || '-') + '</td>' +
+          '<td class="px-4 py-3 font-medium text-slate-800 break-words">' + esc(row[2] || '-') + '</td>' +
+          '<td class="px-4 py-3 text-slate-600">' + esc(row[3] || '-') + '</td>' +
+          '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap ' + badgeClass + '">' + esc(row[7] || '-') + '</span></td>' +
+          '<td class="px-4 py-3 text-slate-600 break-words">' + esc(row[4] || '-') + '</td>' +
+          '<td class="px-4 py-3 text-slate-600 break-words">' + esc(row[5] || '-') + ' (' + esc(row[6] || '-') + ')</td>' +
+          '<td class="px-4 py-3 text-slate-600 break-words">' + esc(row[8] || '-') + '</td>';
+
+        tbody.appendChild(tr);
+      });
+
+      // Update Pagination Info
+      var startRec = (res.currentPage - 1) * limitPerPage + 1;
+      var endRec = Math.min(res.currentPage * limitPerPage, res.totalRecords);
+      document.getElementById('paginationInfo').innerText = 'Menampilkan ' + startRec + '-' + endRec + ' dari ' + res.totalRecords + ' alumni';
+
+      // Render Pagination Buttons (dengan window + ellipsis, tidak overflow)
+      var controls = document.getElementById('paginationControls');
+      controls.innerHTML = '';
+      var cur = res.currentPage, total = res.totalPages;
+
+      function makeBtn(html, cls, onclick, disabled) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'min-w-[2rem] px-2.5 py-1 text-xs font-semibold rounded border ' + cls;
+        b.innerHTML = html;
+        if (disabled) b.disabled = true;
+        if (onclick) b.onclick = onclick;
+        return b;
+      }
+      var idle = 'border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed';
+
+      controls.appendChild(makeBtn('<i class="fa-solid fa-chevron-left"></i>', idle, function() { fetchTableData(cur - 1); }, cur <= 1));
+
+      // Mobile: cukup indikator halaman
+      var mobileInfo = document.createElement('span');
+      mobileInfo.className = 'sm:hidden px-3 text-xs font-semibold text-slate-600';
+      mobileInfo.innerText = 'Hal ' + cur + ' / ' + total;
+      controls.appendChild(mobileInfo);
+
+      buildPageList(cur, total).forEach(function(p) {
+        if (p === '...') {
+          var dots = document.createElement('span');
+          dots.className = 'hidden sm:inline-block px-1.5 text-xs text-slate-400 select-none';
+          dots.innerText = '…';
+          controls.appendChild(dots);
+        } else {
+          var btn = makeBtn(String(p), p === cur ? 'bg-blue-600 text-white border-blue-600' : idle, function() { fetchTableData(p); }, false);
+          btn.classList.add('hidden', 'sm:inline-block');
+          controls.appendChild(btn);
+        }
+      });
+
+      controls.appendChild(makeBtn('<i class="fa-solid fa-chevron-right"></i>', idle, function() { fetchTableData(cur + 1); }, cur >= total));
+    }
+
+    // Daftar halaman ringkas: 1 … 4 5 6 … 41
+    function buildPageList(cur, total) {
+      if (total <= 7) {
+        var all = [];
+        for (var i = 1; i <= total; i++) all.push(i);
+        return all;
+      }
+      var start = Math.max(2, cur - 1);
+      var end = Math.min(total - 1, cur + 1);
+      if (cur <= 3) { start = 2; end = 4; }
+      if (cur >= total - 2) { start = total - 3; end = total - 1; }
+      var pages = [1];
+      if (start > 2) pages.push('...');
+      for (var j = start; j <= end; j++) pages.push(j);
+      if (end < total - 1) pages.push('...');
+      pages.push(total);
+      return pages;
+    }
+
+    // Export Handler Excel & PDF
+    function downloadExcel() {
+      var tahun = document.getElementById('exportTahunFilter').value.trim();
+      
+      var processData = function(data) {
+        if (!data || data.length === 0) {
+          showToast('Tidak ada data alumni untuk di-export.', 'error');
+          return;
+        }
+
+        var sheetData = [
+          ['ID Alumni', 'Waktu Pendataan', 'Nama Siswa', 'Tahun Tamat', 'Perguruan Tinggi', 'Jurusan', 'Jenjang', 'Status Utama', 'Instansi Bekerja']
+        ];
+
+        data.forEach(function(r) { sheetData.push(r); });
+
+        var wb = XLSX.utils.book_new();
+        var ws = XLSX.utils.aoa_to_sheet(sheetData);
+        ws['!cols'] = [{wch:11},{wch:19},{wch:28},{wch:12},{wch:32},{wch:28},{wch:9},{wch:18},{wch:30}];
+        XLSX.utils.book_append_sheet(wb, ws, "Data_Alumni");
+        
+        var fileName = 'Laporan_Alumni_SMAN1_Banjar_' + (tahun ? 'Angkatan_' + tahun : 'Semua') + '.xlsx';
+        XLSX.writeFile(wb, fileName);
+        showToast('Berkas Excel berhasil diunduh!', 'success');
+      };
+
+      if (isGoogleEnvironment) {
+        google.script.run
+          .withSuccessHandler(processData)
+          .withFailureHandler(function(err) {
+            showToast('Gagal mengambil data export: ' + err.message, 'error');
+          })
+          .getExportData(tahun);
+      } else {
+        processData(sampleLocalData.filter(function(r) { return !tahun || String(r[3]).trim() === tahun; }));
+      }
+    }
+
+    function downloadPDF() {
+      var tahun = document.getElementById('exportTahunFilter').value.trim();
+
+      var processData = function(data) {
+        if (!data || data.length === 0) {
+          showToast('Tidak ada data alumni untuk dibuatkan laporan PDF.', 'error');
+          return;
+        }
+
+        var container = document.createElement('div');
+        container.style.padding = '20px';
+        container.style.fontFamily = 'Arial, sans-serif';
+
+        var titleTahun = tahun ? 'ANGKATAN TAHUN ' + esc(tahun) : 'SEMUA ANGKATAN';
+        var rowsHtml = '';
+        
+        data.forEach(function(r, idx) {
+          rowsHtml += '<tr style="border-bottom: 1px solid #ddd; font-size: 10px;">' +
+            '<td style="padding: 6px;">' + (idx + 1) + '</td>' +
+            '<td style="padding: 6px;">' + esc(r[0]) + '</td>' +
+            '<td style="padding: 6px; font-weight: bold;">' + esc(r[2]) + '</td>' +
+            '<td style="padding: 6px;">' + esc(r[3]) + '</td>' +
+            '<td style="padding: 6px;">' + esc(r[7]) + '</td>' +
+            '<td style="padding: 6px;">' + esc(r[4]) + ' (' + esc(r[5]) + ')</td>' +
+            '<td style="padding: 6px;">' + esc(r[8]) + '</td>' +
+            '</tr>';
+        });
+
+        container.innerHTML = 
+          '<div style="text-align: center; border-bottom: 2px solid #1E293B; padding-bottom: 10px; margin-bottom: 15px;">' +
+            '<h2 style="margin: 0; font-size: 16px; color: #1E293B;">PEMERINTAH KABUPATEN BULELENG</h2>' +
+            '<h3 style="margin: 2px 0; font-size: 18px; color: #2563EB;">SMA NEGERI 1 BANJAR</h3>' +
+            '<p style="margin: 0; font-size: 10px; color: #64748B;">LAPORAN DATA JEJAK ALUMNI - ' + titleTahun + '</p>' +
+          '</div>' +
+          '<table style="width: 100%; border-collapse: collapse; text-align: left;">' +
+            '<thead>' +
+              '<tr style="background-color: #F1F5F9; font-size: 10px; border-bottom: 2px solid #CBD5E1;">' +
+                '<th style="padding: 6px;">No</th>' +
+                '<th style="padding: 6px;">ID Alumni</th>' +
+                '<th style="padding: 6px;">Nama Siswa</th>' +
+                '<th style="padding: 6px;">Tahun</th>' +
+                '<th style="padding: 6px;">Status</th>' +
+                '<th style="padding: 6px;">Perguruan Tinggi / Jurusan</th>' +
+                '<th style="padding: 6px;">Instansi Bekerja</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>';
+
+        var opt = {
+          margin: 0.5,
+          filename: 'Laporan_Resmi_Alumni_SMAN1_Banjar.pdf',
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2 },
+          jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' }
+        };
+
+        showToast('Membuat PDF, mohon tunggu...', 'info');
+        html2pdf().set(opt).from(container).save().then(function() {
+          showToast('Dokumen PDF berhasil diunduh!', 'success');
+        }).catch(function(err) {
+          showToast('Gagal membuat PDF: ' + err.message, 'error');
+        });
+      };
+
+      if (isGoogleEnvironment) {
+        google.script.run
+          .withSuccessHandler(processData)
+          .withFailureHandler(function(err) {
+            showToast('Gagal mengambil data export: ' + err.message, 'error');
+          })
+          .getExportData(tahun);
+      } else {
+        processData(sampleLocalData.filter(function(r) { return !tahun || String(r[3]).trim() === tahun; }));
+      }
+    }
+
+    // Buka Link Google Sheets
+    function openSpreadsheet() {
+      if (isGoogleEnvironment) {
+        google.script.run.withSuccessHandler(function(url) {
+          if (url) {
+            window.open(url, '_blank');
+          } else {
+            showToast('URL Spreadsheet tidak ditemukan.', 'error');
+          }
+        }).withFailureHandler(function(err) {
+          showToast('Gagal membuka spreadsheet: ' + err.message, 'error');
+        }).getSpreadsheetUrl();
+      } else {
+        showToast('Fitur ini aktif saat dijalankan di lingkungan Google Apps Script.', 'info');
+      }
+    }
+
+    // Helper Toast Notifikasi UI
+    function showToast(msg, type) {
+      var toast = document.getElementById('toast');
+      var toastMsg = document.getElementById('toastMessage');
+      var toastIcon = document.getElementById('toastIcon');
+
+      toastMsg.innerText = msg;
+      
+      if (type === 'success') {
+        toast.className = 'fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-xs font-medium text-white bg-emerald-600';
+        toastIcon.className = 'fa-solid fa-circle-check';
+      } else if (type === 'error') {
+        toast.className = 'fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-xs font-medium text-white bg-rose-600';
+        toastIcon.className = 'fa-solid fa-triangle-exclamation';
+      } else {
+        toast.className = 'fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-xs font-medium text-white bg-slate-800';
+        toastIcon.className = 'fa-solid fa-circle-info';
+      }
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
