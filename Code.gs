@@ -42,18 +42,40 @@ function getSpreadsheetUrl() {
 // Data statistik Dashboard
 function getDashboardStats() {
   try {
-    var rows = getRows_();
+    var sheet = getSS_().getSheetByName(SHEET_NAME);
+    if (!sheet) {
+      return { total: 0, byYear: {}, byStatus: {} };
+    }
+
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      return { total: 0, byYear: {}, byStatus: {} };
+    }
+
+    // Baca sekali dalam satu rentang A:H; getValues() lebih ringan
+    // daripada getDataRange().getDisplayValues() untuk agregasi statistik.
+    var values = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+    var total = 0;
     var byYear = {};
     var byStatus = {};
 
-    rows.forEach(function(row) {
-      var tahun = String(row[3]).trim() || 'Lainnya';
-      var status = String(row[7]).trim() || 'Lainnya';
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i];
+
+      // Samakan kriteria baris valid dengan getRows_(): ID (kolom A)
+      // atau Nama Siswa (kolom C) harus terisi.
+      var id = String(row[0] == null ? '' : row[0]).trim();
+      var nama = String(row[2] == null ? '' : row[2]).trim();
+      if (!id && !nama) continue;
+
+      total++;
+      var tahun = String(row[3] == null ? '' : row[3]).trim() || 'Lainnya';
+      var status = String(row[7] == null ? '' : row[7]).trim() || 'Lainnya';
       byYear[tahun] = (byYear[tahun] || 0) + 1;
       byStatus[status] = (byStatus[status] || 0) + 1;
-    });
+    }
 
-    return { total: rows.length, byYear: byYear, byStatus: byStatus };
+    return { total: total, byYear: byYear, byStatus: byStatus };
   } catch (err) {
     throw new Error('Gagal mengambil data statistik: ' + err.message);
   }
